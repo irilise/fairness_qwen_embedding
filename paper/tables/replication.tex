@@ -1,0 +1,12 @@
+\begin{tabular}{lccc}
+    \toprule
+    Result (200-sentence set) & Original (USE) & Our USE rerun & Qwen \\
+    \midrule
+    fair $-$ unfair, F1 & 0.552 & 0.552 & 0.790 \\
+    S-FairVec, F1 (code wording) & 0.810 & 0.770 & 0.926 \\
+    S-FairVec, F1 (paper wording) & -- & 0.809 & 0.931 \\
+    Correlation of S-FairVec with VADER & 0.66 & 0.656 & 0.773 \\
+    Variance explained by first two PCs & 0.74 & 0.722 & 0.821 \\
+    Logistic regression, F1 (1:7 split) & 0.862 & 0.862 & 0.827 \\
+    \bottomrule
+\end{tabular}

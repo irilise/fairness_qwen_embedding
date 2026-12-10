@@ -1,0 +1,33 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Downloaded models (TF Hub cache, ~1 GB; re-downloaded on first run)
+.cache/
+
+# LaTeX build files (rebuild with: cd paper && latexmk -pdf main.tex)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+paper/main.pdf
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Secrets
+.env

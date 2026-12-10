@@ -1,0 +1,16 @@
+\begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{Held-out long (29)} & \multicolumn{2}{c}{Short set (36)} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    Features & USE & Qwen & USE & Qwen \\
+    \midrule
+    Five dimensions (original pipeline) & 0.862 & 0.828 & 0.806 & 1.000 \\
+    Five dimensions, standardised & 0.828 & 0.897 & 0.861 & 0.972 \\
+    \addlinespace
+    fair $-$ unfair & 0.690 & 0.690 & 0.750 & 0.917 \\
+    fair $-$ not fair & 0.690 & 0.793 & 0.556 & 0.889 \\
+    responsible $-$ irresponsible & 0.414 & 0.724 & 0.500 & 0.611 \\
+    responsible $-$ not responsible & 0.552 & 0.793 & 0.694 & 0.611 \\
+    S-FairVec score & 0.862 & 0.862 & 0.889 & 1.000 \\
+    \bottomrule
+\end{tabular}

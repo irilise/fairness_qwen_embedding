@@ -1,0 +1,5 @@
+# tex-fmt configuration (https://github.com/WGUNDERWOOD/tex-fmt)
+wrap = true
+wraplen = 80
+tabsize = 2
+tabchar = "space"

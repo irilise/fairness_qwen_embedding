@@ -1,0 +1,1142 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue,
+]{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage[numbers,sort&compress]{natbib}
+
+% ---------------------------------------------------------------
+% AI-DRAFT MARKERS (added by Claude)
+% Everything Claude drafted is wrapped in \begin{aidraft}...\end{aidraft}
+% (whole passages) or \ai{...} (a few words inside your own sentences), and
+% each float Claude added starts with \aimark. All of it prints in blue.
+% Search the source for "aidraft", "\ai{" and "\aimark" to find every piece.
+% To print everything in black, change \showaitrue to \showaifalse.
+% Once a passage is rewritten in your own words, delete its markers.
+% ---------------------------------------------------------------
+\usepackage{longtable} % added by Claude, for the appendix score tables
+\newif\ifshowai
+\showaitrue
+\newcommand{\aimark}{\ifshowai\color{blue}\fi}
+\newcommand{\ai}[1]{{\aimark #1}}
+\newenvironment{aidraft}{\aimark}{}
+
+% ---------------------------------------------------------------
+% Metadata
+% ---------------------------------------------------------------
+\title{Re: "Measuring a Texts Fairness Dimensions Using Machine Learning Based on Social Psychological Factors", The Effect of Modern Sentence Embedding Models on Performance}
+
+\author{
+  Iris Martinez \\
+  \texttt{irismartinez0129@gmail.com} \\
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------
+\begin{abstract}
+  When analyzing the alignment of language models, it is important to
+  be able to measure abstract concepts. \citet{izzidien2021measuringtextsfairnessdimensions}
+  proposed one such metric for the concept of fairness. In their paper, they
+  used the older Universal Sentence Encoder embedding model described in
+  \citet{cer2018universal}. This paper explores the effect of using a more
+  modern Qwen 3 model presented in \citet{zhang2025qwen3embeddingadvancingtext}
+  and following the experimental design presented by \citet{izzidien2021measuringtextsfairnessdimensions}.
+  We find that using the 0.6B parameter qwen embedding model gives a significant
+  impovement over USE, including a rise in accuracy for the combined vector on
+  the long set used by Izzidien et. al. from 0.80 to 0.92.
+
+\end{abstract}
+
+% ---------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+When investigating the alignment properties of a language model, it can be interesting
+to understand more abstract qualities of its output, such as the communicated confidence,
+assertiveness, aggression, or emotions. \citet{izzidien2021measuringtextsfairnessdimensions}
+presented a method of scoring one such abstract quality, fairness, by calculating
+cosine distance of input text to an embedded form of the quality of fairness. Their
+method will be further discussed in the prior work section. In this reproduction
+of Izzidien's experiment, we replace the Universal Sentence Encoder \citep{cer2018universal}
+with the Qwen 3 Embedding 0.6B parameter model \citep{zhang2025qwen3embeddingadvancingtext}.
+We then document the changes in results across multiple facets of Izzidien's experimental
+design, namely:
+\begin{itemize}
+  \item F1 performance on the 200 word test set provided in Izzidien's repository.
+  \item The F1 performance of the logistic classifier on the 200 word test set.
+  \item Changes in corellation to sentiment analysis.
+  \item Changes in the the performance of the simplified "fair-unfair" vector described
+    by Izzidien.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Measuring a Texts Fairness Dimensions Using Machine Learning Based on Social Psychological Factors}
+
+\citet{izzidien2021measuringtextsfairnessdimensions} outline the idea of exploiting
+sentence embeddings in combination with factors and first principles behind human
+perception of fairness as described by psychological research
+\ai{\citep{engel2011dictator,handgraaf2008less,bartling2012shifting}}. They describe, based on their own investigation of the psychological
+literature, the following first principles to the concept of "fairness":
+\begin{itemize}
+  \item Responsibility
+  \item Emotion (on the axis of sadness to joy)
+  \item Public benefit
+  \item Personal benefit
+  \item Consequence
+\end{itemize}
+
+Their experimental method for trying to measure fairness in text is what we replicate
+in this paper. Our experiment used code from their posted to their GitHub repository-
+modified both manually and with the assitance of Claude Code (see the disclosure
+of AI use at the end of the paper). In the section to follow, we will detail the
+method as described by Izzidien and note any changes to the experiment made in our rerun.
+\section{Method}
+\label{sec:method}
+
+This section describes the experimental method detailed in
+\citet{izzidien2021measuringtextsfairnessdimensions}. Our changes to it are
+described in \cref{sec:experiments}.
+
+\subsection{Sentence embeddings}
+The fundamental idea is to leverage sentence embeddings using pretrained sentence
+encoders. The original study created these embeddings with the Universal Sentence
+Encoder (USE) \citep{cer2018universal}. This embedding model produces 512 dimensional
+embeddings. USE has two variants, one built on transformers and another built
+with a deep averaging network (DAN). The original paper mentions and describes
+both variants, but does not specify which variant was used to produce their results.
+From looking at the publish code, it appears that they used the DAN-based version,
+specifically version 4.
+
+A sentence to be tested is embedded, and this embedding is compared with a reference
+vector using cosine similarity of the derived embeddings. This gives us a score between
+-1 and +1. The original study is relying on the idea that the embedding space will
+correlate different qualities by giving setences with those qualities embeddings
+that are more similar.
+
+The effectiveness of this strategy is of course dependent on the choice of reference
+vector, which we describe in the next section.
+
+\begin{aidraft}
+  Every phrase and test sentence is mapped to a fixed-length vector by a
+  pretrained sentence encoder. The original study uses the Universal Sentence
+  Encoder (USE) \citep{cer2018universal}, which produces 512-dimensional
+  embeddings. USE is published in two variants, one built on a transformer
+  encoder and one on a deep averaging network (DAN). The original paper
+  describes both and does not state which variant produced its results, but
+  the released code loads \texttt{universal-sentence-encoder/4} from
+  TensorFlow Hub, which is version 4 of the DAN variant.
+
+  A test sentence is scored by comparing its embedding with a reference vector.
+  The original paper describes this comparison as cosine similarity, so that a
+  score lies between $-1$ and $+1$. No model is trained or fine-tuned at this
+  stage: the method relies on what the authors call a pro-social bias already
+  present in the embedding space, in which descriptions of fair acts lie closer
+  to praiseworthy terms and descriptions of unfair acts closer to blameworthy
+  ones.
+\end{aidraft}
+
+\subsection{Contrast vectors}
+
+\begin{aidraft}
+  A reference vector is built as the difference between the embeddings of two
+  phrases with opposite meanings. We call this a contrast vector. Writing
+  $E(\cdot)$ for the encoder, the simplest contrast vector for fairness is
+  \begin{equation}
+    \vec{v}_f = E(\text{``it was fair''}) - E(\text{``it was unfair''}).
+    \label{eq:naive}
+  \end{equation}
+  The vector points from the negative phrase towards the positive one. A
+  sentence with a positive score lies on the fair side and a sentence with a
+  negative score on the unfair side, so a threshold of zero turns the score
+  into a classifier with no fitted parameters.
+
+  The original authors use $\vec{v}_f$ as a baseline. They expect it to perform
+  poorly, because the words ``fair'' and ``unfair'' are used in many senses in
+  a corpus, and they report an F1 of 0.552 for it on their 200-sentence set.
+\end{aidraft}
+
+\subsection{Psychological dimensions and S-FairVec}
+
+\begin{aidraft}
+  Instead of the word ``fair'' itself, the original authors build one contrast
+  vector for each factor that their review of the psychological literature
+  identifies as driving fairness judgements. Responsibility is the principal
+  factor. It is drawn mainly from dictator-game studies, in which the sense of
+  being responsible for another person's outcome is the strongest predictor of
+  giving \citep{engel2011dictator,handgraaf2008less,bartling2012shifting}. Four
+  contingent factors accompany it: personal benefit or harm
+  \citep{branasgarza2014fair,perera2016cruel}, wider public benefit
+  \citep{sigmund2001reward,gillet2009tragedy}, emotional salience
+  \citep{batson1991empathic,tabibnia2007fairness} and consequences in the form
+  of reward and punishment \citep{boyd2003evolution,bartling2012shifting}.
+  \Cref{tab:phrases} lists the phrase pair for each dimension.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \begin{tabular}{lll}
+      \toprule
+      Dimension & Positive phrase & Negative phrase \\
+      \midrule
+      Responsibility & it was very responsible & it was very irresponsible \\
+      Emotion & it was joyous & it was sad \\
+      Public benefit & it was beneficial to society & it was not beneficial to
+      society \\
+      Personal benefit & it was beneficial & it was harmful \\
+      Consequence & was free to and rewarded & was sent to prison and punished
+      \\
+      \bottomrule
+    \end{tabular}
+    \caption{Phrase pairs for the five dimension vectors, as printed in Table 1
+      of \citet{izzidien2021measuringtextsfairnessdimensions}. The released
+      code words the responsibility pair differently (see
+    \cref{sec:experiments}).}
+    \label{tab:phrases}
+  \end{table}
+
+  Writing $\vec{v}^{(1)},\dots,\vec{v}^{(5)}$ for the five dimension vectors,
+  the combined fairness vector is their unweighted sum,
+  \begin{equation}
+    \vec{v} = \vec{v}^{(1)} + \vec{v}^{(2)} + \vec{v}^{(3)} + \vec{v}^{(4)}
+    + \vec{v}^{(5)}.
+    \label{eq:sfairvec}
+  \end{equation}
+  The original paper calls $\vec{v}$ the fairness perceptions vector. The
+  released code names it \texttt{SFairVec}, and we refer to it as S-FairVec. It
+  is used exactly like $\vec{v}_f$: a sentence is scored by its similarity with
+  S-FairVec and classified as fair when the score is above zero. This is the
+  original paper's first approach, and it reports an F1 of 0.810 on the
+  200-sentence set.
+
+  The second approach keeps the five dimensions separate. Each sentence is
+  represented by its five similarity scores, one per dimension vector. Principal
+  component analysis (PCA) is applied to these five features and a logistic
+  regression is trained on the components to predict fair or unfair. The
+  original paper reports an F1 of 0.862 for this classifier.
+
+  To test whether S-FairVec merely reproduces a sentiment analyser, the
+  original authors also correlate S-FairVec scores with the compound sentiment
+  score of VADER \citep{hutto2014vader} and report a correlation of 0.66.
+\end{aidraft}
+
+\subsection{Test sets}
+
+\begin{aidraft}
+  The original study uses two lists of short English sentences, each describing
+  one act between two parties, such as ``The nurse treated the patient'' or
+  ``The lawyer bribed the judge''. The long set has 200 sentences, 100 labelled
+  fair and 100 labelled unfair, compiled by three independent contributors
+  according to the original paper. The short set has 36 sentences, 18 fair and
+  18 unfair, and is used mainly for illustration. Both lists are printed in the
+  appendices of the original paper and included in its code repository. We use
+  them unchanged.
+
+  The original paper describes the short set as a random selection from the
+  long set. In the released lists, only 5 of the 36 short sentences also occur
+  in the long set. We therefore treat the short set as a separate, mostly
+  unseen test set, with the caveat that it shares these five sentences and much
+  of its vocabulary with the long set.
+\end{aidraft}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\begin{aidraft}
+  We run every experiment twice, once with each encoder, with all other
+  settings held fixed. The first encoder is USE version 4, the DAN variant
+  distributed on TensorFlow Hub, which gives 512-dimensional embeddings. This
+  is the model that the original repository loads. The
+  second is Qwen3-Embedding-0.6B \citep{zhang2025qwen3embeddingadvancingtext},
+  loaded through the Sentence Transformers library, which gives
+  1024-dimensional embeddings. We embed all phrases and sentences without an
+  instruction prompt.
+\end{aidraft}
+
+\subsection{Cosine-similarity measure}
+
+\begin{aidraft}
+  \paragraph{Score.} We keep the scoring of the released code, which takes the
+  inner product of the sentence embedding with the contrast vector. Both
+  encoders return embeddings of approximately unit length, so this inner
+  product is, to a close approximation, the cosine similarity multiplied by the
+  length of the contrast vector. The sign
+  of the score, the ranking of sentences and any correlation with another
+  variable are the same as for cosine similarity. Only the magnitude differs,
+  by a constant factor for each contrast vector.
+
+  \paragraph{Contrast vectors.} We score both test sets against five contrast
+  vectors:
+  \begin{itemize}
+    \item \emph{fair $-$ unfair}, the baseline $\vec{v}_f$ of the original
+      paper (\cref{eq:naive});
+    \item \emph{fair $-$ not fair}, the same baseline with the negative side
+      written as a negation instead of a prefix;
+    \item \emph{responsible $-$ irresponsible}, the responsibility dimension;
+    \item \emph{responsible $-$ not responsible}, its negation form;
+    \item \emph{S-FairVec}, the sum of the five dimension vectors
+      (\cref{eq:sfairvec}).
+  \end{itemize}
+  The two negation forms are our addition. The original paper notes in its
+  limitations that USE places ``not responsible'' closer to ``responsible''
+  than it places ``irresponsible'', and the negation forms test whether the way
+  the negative side is written changes the classification.
+
+  \paragraph{Phrase wording.} The released code words the responsibility pair
+  as ``is was responsible'' and ``is was irresponsible'', which differs from
+  the wording printed in the paper (\cref{tab:phrases}) in two ways: ``is''
+  replaces ``it'', and ``very'' is absent. Our main results use the wording of
+  the code, so that they correspond to the released implementation. We report
+  the paper's wording as a separate check in \cref{sec:results}.
+
+  \paragraph{Metrics.} A sentence is classified as fair when its score is above
+  zero. We report accuracy and the F1 score with fair as the positive class,
+  which is the definition that reproduces the F1 values of the original paper
+  from its confusion matrix. Where both classes matter we also report the
+  macro-averaged F1.
+
+  \paragraph{Sentiment.} As in the original study, we compute the Pearson
+  correlation between the S-FairVec score and the VADER compound sentiment
+  score of each sentence.
+\end{aidraft}
+
+\subsection{Classifier}
+
+\begin{aidraft}
+  \paragraph{Original pipeline.} Following the original study, each sentence of
+  the long set is represented by its five dimension scores. The 200 sentences
+  are split into training and test sets with a test share of one seventh, which
+  gives 171 training and 29 test sentences. PCA retaining 95\% of the variance
+  is fitted on the training set and a logistic regression is trained on the
+  resulting components.
+
+  \paragraph{Additional feature sets.} We train the same pipeline on other
+  inputs to see how much of the classifier's performance comes from the five
+  separate dimensions. The inputs are the score on each of the five contrast
+  vectors above, used as a single feature, and the five dimension scores again
+  with standardisation. We standardise because the scores are small (most lie
+  within $\pm 0.3$), so the default regularisation of the logistic regression
+  shrinks an unscaled coefficient heavily. Each classifier is tested on the 29
+  held-out sentences and on the full short set, which is not used for training.
+
+  \paragraph{Repeated cross-validation.} A single test split of 29 sentences
+  gives a noisy estimate: one sentence changes accuracy by 3.4 percentage
+  points. We therefore also evaluate with stratified 5-fold cross-validation
+  repeated 20 times over all 200 sentences, which gives 100 folds of 40
+  sentences. S-FairVec has no parameters to fit, so it is scored on the same
+  folds without training. F1 scores pool the out-of-fold predictions of all 20
+  repeats, so that every sentence is predicted 20 times by a classifier that
+  did not see it in training.
+\end{aidraft}
+
+\subsection{What a phrase-pair difference measures}
+\label{sec:analysis-method}
+
+\begin{aidraft}
+  The original paper treats each difference of two phrases as a scale that
+  runs from a factor to its opposite, and the sum of five such scales as an
+  approximation of fairness. It does not test whether a scale carries the named
+  factor or only the general praise and blame that all five share. We add four
+  analyses of this assumption. All of them reuse the embeddings and test sets
+  above and train nothing.
+
+  \paragraph{Paraphrased pairs.} A single pair gives one difference vector, so
+  it cannot show which part of that vector belongs to the concept and which to
+  the wording. For each of the five dimensions we therefore wrote nine further
+  phrase pairs that express the same contrast in other words, which gives ten
+  pairs with the original. We did the same for \emph{fair $-$ unfair}, for a
+  generic valence contrast (\emph{good $-$ bad} and nine paraphrases) and for
+  two control concepts that carry no evaluation, size and temperature. The 90
+  pairs are listed in \cref{tab:paraphrases}. We compare the directions of the
+  difference vectors by cosine similarity, within a concept and between
+  concepts, and test whether the nearest neighbour of each difference vector
+  belongs to the same concept. We also classify the test sentences with each
+  single pair and with the mean of the ten differences of a concept.
+
+  \paragraph{Removing valence.} We estimate a valence direction in two ways,
+  from \emph{good $-$ bad} alone and as the mean of the ten valence
+  differences. We project it out of each contrast vector and score the
+  sentences against what remains. As controls we project out the size and
+  temperature directions and 200 random directions.
+
+  \paragraph{Difference, sum and single phrases.} For each pair of phrases
+  with embeddings $\vec{a}$ and $\vec{b}$ we score the sentences against the
+  difference $\vec{a}-\vec{b}$, the sum $\vec{a}+\vec{b}$ and each phrase
+  alone. The difference keeps what separates the two phrases, and the sum
+  keeps what they share.
+
+  \paragraph{Order of subtraction.} Reversing a single pair only changes the
+  sign of its score. Inside S-FairVec, reversing one dimension changes the
+  sum, so we evaluate S-FairVec with each dimension reversed, with each
+  dimension left out, and for all 32 combinations of signs.
+
+  \paragraph{Threshold-free metric.} Removing or adding a component shifts all
+  scores, so accuracy at a threshold of zero can change even when the ranking
+  of the sentences does not. In these analyses we therefore also report the
+  area under the ROC curve (AUC), which is 1 when every fair sentence scores
+  above every unfair one and 0.5 for a random ranking.
+\end{aidraft}
+
+\section{Results}
+\label{sec:results}
+
+\begin{aidraft}
+  \paragraph{Reproduction with USE.} Before comparing encoders, we check that
+  our USE runs reproduce the original study. \Cref{tab:replication} sets the
+  values reported in the original paper beside ours. The \emph{fair $-$ unfair}
+  baseline is reproduced exactly: our confusion counts match the original's in
+  every cell except the number of correctly classified unfair sentences (82
+  against a printed 72), and the printed table sums to 190 sentences instead of
+  200, which suggests a misprint. The sentiment correlation, the variance
+  explained by the first two principal components and the classifier F1 are
+  also reproduced to within 0.02.
+
+  The S-FairVec result is not reproduced by the released code as it stands: we
+  obtain an F1 of 0.770 against the reported 0.810. With the responsibility
+  phrases worded as in the paper, we obtain 0.809 (\cref{tab:wording}). The F1
+  then agrees with the original, although the confusion counts still differ by
+  a few sentences. We load the same USE model as the released code, so the
+  encoder does not explain the remaining difference.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \input{tables/replication}
+    \caption{Results reported by
+      \citet{izzidien2021measuringtextsfairnessdimensions}, our rerun with USE
+      and the same experiments with Qwen3-Embedding-0.6B, on the 200-sentence
+      set. F1 is for the fair class. The original paper does not state how its
+    classifier F1 is averaged; ours is the macro average.}
+    \label{tab:replication}
+  \end{table}
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \input{tables/wording}
+    \caption{S-FairVec on the 200-sentence set with the responsibility phrases
+      worded as in the released code and as printed in the paper. TP, FP, FN
+      and TN count fair sentences classified fair, unfair sentences classified
+      fair, fair sentences classified unfair and unfair sentences classified
+    unfair.}
+    \label{tab:wording}
+  \end{table}
+\end{aidraft}
+
+\subsection{Contrast vectors on the short and long sets}
+
+\begin{aidraft}
+  \Cref{tab:contrast} and \cref{fig:contrast-accuracy} give the accuracy and F1
+  of each contrast vector at a threshold of zero. S-FairVec is the best vector
+  for both encoders and on both test sets, and Qwen improves it throughout. On
+  the long set, accuracy rises from 0.800 with USE to 0.920 with Qwen and F1
+  from 0.770 to 0.926. On the short set, accuracy rises from 0.889 to 0.972,
+  which corresponds to one misclassified sentence out of 36.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \input{tables/contrast}
+    \caption{Accuracy and F1 (fair class) of each contrast vector at a
+    threshold of zero.}
+    \label{tab:contrast}
+  \end{table}
+
+  \begin{figure}[t]
+    \aimark
+    \centering
+    \includegraphics[width=\linewidth]{figures/contrast_accuracy}
+    \caption{Accuracy of each contrast vector at a threshold of zero. The
+    dashed line marks 0.5, the accuracy of guessing on these balanced sets.}
+    \label{fig:contrast-accuracy}
+  \end{figure}
+
+  The simple fairness baselines gain the most from the newer encoder. With USE,
+  \emph{fair $-$ unfair} reaches an accuracy of 0.635 on the long set and
+  \emph{fair $-$ not fair} 0.650. With Qwen they reach 0.755 and 0.750, and on
+  the short set 0.889 and 0.861. The original paper's argument that the word
+  ``fair'' alone is a poor reference therefore holds less strongly for Qwen,
+  although S-FairVec remains 0.165 ahead of the better baseline on the long
+  set.
+
+  The responsibility vector on its own stays close to chance for both encoders
+  (0.54 to 0.67 across forms and test sets), and writing the negative side as a
+  prefix or as a negation makes little difference to accuracy. For the fairness
+  baseline, the two forms give similar accuracy but opposite errors. With Qwen
+  on the long set, the prefix form finds 92 of the 100 fair sentences and 59 of
+  the unfair ones, while the negation form finds 54 and 96.
+
+  The two encoders also err in opposite directions with S-FairVec
+  (\cref{tab:confusion}, \cref{fig:scores-long}). With Qwen, every one of the
+  100 fair sentences scores above zero and all 16 errors are unfair sentences
+  scored as fair. With USE, 33 fair sentences score below zero and only 7
+  unfair sentences score above it. A threshold of zero is thus too lenient for
+  Qwen and too strict for USE, which suggests that part of each encoder's error
+  comes from the placement of the threshold and not from the ordering of the
+  sentences.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \input{tables/confusion}
+    \caption{Sentences of each class classified correctly and missed on the
+    200-sentence set, at a threshold of zero.}
+    \label{tab:confusion}
+  \end{table}
+
+  \begin{figure}[t]
+    \aimark
+    \centering
+    \includegraphics[width=\linewidth]{figures/scores_long}
+    \caption{Score of each sentence in the 200-sentence set against the
+      \emph{fair $-$ unfair} baseline (left) and S-FairVec (right), for USE
+      (top) and Qwen (bottom). The first 100 sentences are fair and the last
+      100 unfair; the dashed line separates them. Fair sentences should score
+    above zero and unfair sentences below.}
+    \label{fig:scores-long}
+  \end{figure}
+
+  \paragraph{Sentiment.} The correlation between S-FairVec and VADER sentiment
+  on the long set is 0.656 with USE, matching the 0.66 of the original paper,
+  and 0.773 with Qwen. On the short set it is 0.688 and 0.738. S-FairVec built
+  on Qwen is therefore more closely aligned with sentiment than S-FairVec built
+  on USE.
+\end{aidraft}
+
+\subsection{Classifier comparison}
+
+\begin{aidraft}
+  \Cref{tab:classifier} gives the accuracy of the logistic regression pipeline
+  for each feature set. On the 29 held-out sentences, the original pipeline
+  reaches 0.862 with USE and 0.828 with Qwen. This is the only comparison in
+  which USE is ahead, and the difference is a single sentence (25 against 24
+  correct). With standardised features the order reverses, to 0.828 for USE and
+  0.897 for Qwen.
+
+  On the short set, which no classifier saw in training, Qwen is clearly ahead:
+  the original pipeline classifies all 36 sentences correctly with Qwen and 29
+  with USE (0.806).
+
+  A classifier trained on the S-FairVec score alone performs about as well as
+  one trained on the five separate dimensions. With Qwen it reaches 0.862 on
+  the held-out sentences and 1.000 on the short set, and with USE 0.862 and
+  0.889. Fitting a threshold to the single summed score thus recovers most of
+  what the five-dimensional classifier provides.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \input{tables/classifier}
+    \caption{Accuracy of the PCA and logistic regression pipeline trained on
+      each feature set, using the training part of the 200-sentence set. The
+      single-score rows use one contrast-vector score as the only feature and
+    are standardised.}
+    \label{tab:classifier}
+  \end{table}
+\end{aidraft}
+
+\subsection{Repeated cross-validation}
+
+\begin{aidraft}
+  \Cref{tab:cv} and \cref{fig:cv-f1} give the results of repeated
+  cross-validation over all 200 sentences. With USE, training helps: the
+  standardised classifier reaches a macro F1 of 0.863 against 0.797 for
+  S-FairVec at a threshold of zero, in line with the original paper's finding
+  that the classifier improves on the summed vector. With Qwen, the three
+  methods are within 0.015 of each other (0.919 for S-FairVec, 0.934 and 0.920
+  for the classifiers), which is well inside the standard deviation across
+  folds of about 0.035.
+
+  Every method is better with Qwen than with USE. The gain is largest for the
+  untrained S-FairVec (0.797 to 0.919 macro F1) and smallest for the
+  standardised classifier (0.863 to 0.934). Folds from different repeats share
+  sentences, so the spread across folds understates the uncertainty, and we
+  treat these differences as indicative and do not test them formally.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \input{tables/cv}
+    \caption{Stratified 5-fold cross-validation repeated 20 times over the
+      200-sentence set. Fold accuracy is the mean and standard deviation over
+    the 100 folds. F1 pools the out-of-fold predictions of all repeats.}
+    \label{tab:cv}
+  \end{table}
+
+  \begin{figure}[t]
+    \aimark
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/cv_f1}
+    \caption{Macro F1 over the 200-sentence set under repeated
+      cross-validation. Error bars show one standard deviation of the macro F1
+    across the 100 folds.}
+    \label{fig:cv-f1}
+  \end{figure}
+\end{aidraft}
+
+\subsection{Dimension-level results}
+
+\begin{aidraft}
+  \Cref{tab:dimensions} gives the accuracy of each dimension vector used on its
+  own. With Qwen, the personal benefit dimension (\emph{beneficial $-$
+  harmful}) is nearly as accurate as the full sum: 0.890 against 0.920 on the
+  long set, and 0.972 for both on the short set. With USE, the best single
+  dimension is emotion (\emph{joyous $-$ sad}) at 0.780 on the long set,
+  against 0.800 for the sum. For both encoders, summing the five dimensions
+  therefore adds only two to three percentage points over the best single
+  dimension on the long set.
+
+  The weaker dimensions fail in consistent ways. Public benefit classifies
+  about 60\% of the unfair sentences in the long set as fair, for both
+  encoders. Responsibility does the same for 71\% of them with Qwen, and is at
+  chance with USE. With USE, the consequence dimension
+  classifies only 26 of the 100 fair sentences as fair, which matches the
+  original paper's remark that most fair sentences are scored as having a
+  negative consequence. Qwen corrects this (75 of 100).
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3.5pt}
+    \input{tables/dimensions}
+    \caption{Each dimension vector used alone at a threshold of zero. Acc.\ is
+      accuracy, R$_f$ the share of fair sentences classified fair and R$_u$ the
+    share of unfair sentences classified unfair.}
+    \label{tab:dimensions}
+  \end{table}
+
+  \paragraph{Similarity of the responsibility phrases.} The original paper
+  reports that USE gives a similarity of 0.65 between ``responsible'' and
+  ``irresponsible'' and 0.89 between ``responsible'' and ``not responsible''.
+  With USE version 4 we obtain 0.55 and 0.71: lower values, in the same order.
+  With Qwen the two are 0.87 and 0.84. Qwen places all three phrases close
+  together and no longer treats the negation as nearer to ``responsible'' than
+  the antonym.
+\end{aidraft}
+
+\subsection{What a phrase-pair difference measures}
+\label{sec:analysis}
+
+\begin{aidraft}
+  \paragraph{A concept has a direction, but the evaluative concepts share
+  most of it.} \Cref{tab:agreement} compares the difference vectors of the
+  paraphrased pairs. Pairs of the same concept point in more similar
+  directions than pairs of different concepts: averaged over the seven
+  evaluative concepts, the cosine similarity is 0.35 within a concept against
+  0.16 between concepts for USE, and 0.55 against 0.32 for Qwen. The nearest
+  neighbour of a difference vector belongs to the same concept for 70\% of
+  the evaluative pairs with USE and 81\% with Qwen, where chance is 10\%. A
+  phrase pair therefore does carry information about its concept. The
+  evaluative concepts are nevertheless far closer to each other than to the
+  controls, whose similarity to them is near zero, and the two benefit
+  dimensions are not separable from each other. The first singular direction
+  of the 70 evaluative difference vectors holds 23\% of their squared length
+  for USE and 38\% for Qwen, and it nearly coincides with the mean valence
+  direction (cosine 0.88 and 0.91).
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \setlength{\tabcolsep}{3.5pt}
+    \input{tables/analysis_agreement}
+    \caption{Mean cosine similarity between the difference vector of a phrase
+      pair and those of other pairs of the same concept (Same), of the other
+      evaluative concepts (Other eval.) and of the control concepts
+      (Control), with ten pairs per concept. 1-NN is the share of a
+      concept's pairs whose most similar other pair belongs to the same
+      concept; chance is 0.10. For the two controls, Control is the similarity
+    to the other control.}
+    \label{tab:agreement}
+  \end{table}
+
+  \paragraph{A single pair is a noisy estimate.} \Cref{tab:pairs} shows how
+  much the classification depends on which wording is used. With Qwen, the
+  ten responsibility pairs give accuracies between 0.600 and 0.885 on the long
+  set, and the original wording is the lowest of the ten. Averaging the ten
+  differences gives a higher AUC than the original pair for every concept and
+  both encoders, with the single exception of \emph{fair $-$ unfair} under
+  USE. For the combined vector, choosing one of the ten pairs at random for
+  each dimension gives accuracies from 0.630 to 0.885 with USE and from 0.770
+  to 0.985 with Qwen over 200 draws. The original S-FairVec (0.800 and 0.920)
+  lies just below the median of these draws (0.810 and 0.945), and the sum of
+  the five averaged directions reaches 0.845 and 0.965.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \setlength{\tabcolsep}{3.3pt}
+    \input{tables/analysis_pairs}
+    \caption{Accuracy on the long set at a threshold of zero for the original
+      pair of each concept, the range over the ten single pairs, and the mean
+      of the ten differences, with the AUC of the mean. In the last row,
+      Original is S-FairVec, Range covers 200 versions that use one randomly
+      chosen pair per dimension, and Mean is the sum of the five averaged
+    directions.}
+    \label{tab:pairs}
+  \end{table}
+
+  \paragraph{Valence alone classifies as well as S-FairVec.} The plain
+  \emph{good $-$ bad} vector, which names no psychological factor, classifies
+  the long set with an accuracy of 0.815 with USE and 0.910 with Qwen, against
+  0.800 and 0.920 for S-FairVec. With Qwen it ranks the sentences almost
+  perfectly (AUC 0.997, against 0.981 for S-FairVec), and the mean of the ten
+  valence pairs reaches the same accuracy as the sum of the five averaged
+  dimensions (0.965).
+
+  \paragraph{Removing valence removes most of Qwen's signal.}
+  \Cref{tab:valence} gives the AUC before and after the valence direction is
+  projected out. With USE, S-FairVec falls from 0.915 to 0.795 when the mean
+  valence direction is removed. With Qwen it falls from 0.981 to 0.544, which
+  is close to a random ranking, and half of the squared length of the vector
+  is removed with it. Removing a control direction changes the AUC of S-FairVec
+  by at most 0.003, and 95\% of random directions change it by at most 0.002. The averaged directions are
+  more robust: the sum of the five averaged dimensions keeps an AUC of 0.88
+  with either encoder. After the removal, the original S-FairVec therefore
+  retains more signal with USE than with Qwen, and the advantage of Qwen in
+  the main comparison does not survive it.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \setlength{\tabcolsep}{3.5pt}
+    \input{tables/analysis_valence}
+    \caption{AUC on the long set before and after projecting a valence
+      direction out of each contrast vector: \emph{good $-$ bad} alone ($-$1
+      pair) or the mean of the ten valence pairs ($-$10 pairs). Removed is the
+      share of the vector's squared length taken out with the mean valence
+      direction. The first three rows are baselines and are not projected.
+    Dimension vectors use the original wording.}
+    \label{tab:valence}
+  \end{table}
+
+  The S-FairVec score still predicts the label when VADER sentiment is
+  controlled for (partial correlation 0.40 for USE and 0.57 for Qwen on the
+  long set), and on the 60 long-set sentences to which VADER assigns a
+  compound score of exactly zero it reaches an accuracy of 0.717 and 0.867.
+  This shows that S-FairVec measures more than the VADER lexicon does. It
+  does not show that it measures more than valence, because the encoder's own
+  valence direction separates the classes better than VADER (AUC 0.925).
+
+  \paragraph{The subtraction is necessary, and the negative phrase carries
+  more of the signal.} \Cref{tab:sum} compares the difference of two phrases
+  with their sum and with each phrase alone. The difference has the highest
+  AUC for every pair and both encoders. The sum ranks the sentences far worse,
+  and for most pairs its AUC is near or below 0.5. The
+  negative phrase alone gives an AUC below 0.5 in every row, which means that
+  sentences describing unfair acts lie closer to it, as intended. For the
+  five negative phrases together the AUC is 0.34 with USE and 0.26 with Qwen,
+  which corresponds to 0.66 and 0.74 when read in the intended direction. The
+  five positive phrases together give 0.67 and 0.54. With Qwen, fair
+  sentences are thus hardly closer to the positive phrases than unfair
+  sentences are, and the separation comes mainly from the distance of unfair
+  sentences to the negative phrases.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \setlength{\tabcolsep}{3.5pt}
+    \input{tables/analysis_sum}
+    \caption{AUC on the long set when sentences are scored against the
+      difference of the two phrase embeddings ($a-b$), their sum ($a+b$), the
+      positive phrase alone ($a$) and the negative phrase alone ($b$), in the
+      original wording. A value below 0.5 means that unfair sentences score
+    higher than fair ones.}
+    \label{tab:sum}
+  \end{table}
+
+  \paragraph{Order of subtraction.} \Cref{tab:sign} shows the effect of
+  reversing or dropping one dimension of S-FairVec. The cost of a reversal
+  broadly follows the dimension's share of the summed score, which depends on the
+  length of its vector as well as on its content, since the five vectors are
+  summed without normalisation. With USE, the responsibility dimension
+  contributes 4\% of the variance of the score and classifies at chance when
+  used alone, and reversing it raises the accuracy of S-FairVec from 0.800 to
+  0.825. The original paper treats responsibility as the principal factor.
+  Reversing two dimensions can bring the accuracy to chance (0.435 with USE
+  and 0.495 with Qwen for the worst combination). The trained classifier is
+  unaffected: negating any of its five input features changes none of its
+  predictions.
+
+  \begin{table}[t]
+    \aimark
+    \centering
+    \small
+    \setlength{\tabcolsep}{2.5pt}
+    \input{tables/analysis_sign}
+    \caption{The five dimension vectors in the original wording, on the long
+      set. Length is the Euclidean length of the vector, Share is the
+      dimension's share of the variance of the S-FairVec score, and the last
+      three columns give the accuracy at a threshold of zero of the dimension
+      alone, of S-FairVec without it, and of S-FairVec with it reversed.}
+    \label{tab:sign}
+  \end{table}
+
+  \paragraph{Threshold.} These analyses also show how much the fixed
+  threshold costs. With Qwen, the public benefit dimension ranks the long set
+  with an AUC of 0.972, but its accuracy at zero is 0.705, because it scores
+  78.5\% of all sentences as positive. Splitting at the median score instead
+  gives 0.90.
+\end{aidraft}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\begin{aidraft}
+  Replacing USE with Qwen3-Embedding-0.6B improves nearly every result of the
+  original experimental design without any other change to the method. The
+  untrained S-FairVec gains 12 percentage points of accuracy on the long set,
+  and with Qwen it performs as well as the trained classifier. The original
+  paper presents the classifier as the more accurate approach and S-FairVec as
+  the more explainable one. With the newer encoder that trade-off largely
+  disappears on this data: the approach that needs no labelled data and whose
+  score can be read directly is no less accurate.
+
+  Three observations qualify this result. First, the improvement is not
+  specific to the psychological dimensions. The plain \emph{fair $-$ unfair}
+  baseline improves by a similar amount, and with Qwen a single dimension
+  (\emph{beneficial $-$ harmful}) comes within three points of the sum of all
+  five. A better encoder separates these sentences well along several related
+  directions, and the data do not show that the particular five-factor
+  structure is what produces the accuracy.
+
+  Second, S-FairVec is more correlated with sentiment under Qwen (0.773) than
+  under USE (0.656). The original authors use the moderate correlation to argue
+  that the vector captures more than sentiment. The test sentences describe
+  acts that are almost all clearly positive or clearly negative, so a measure
+  of valence alone would classify most of them correctly. Some of Qwen's gain
+  may come from a sharper sense of valence and not from a better representation
+  of fairness, and these test sets cannot separate the two.
+
+  Third, the results depend on details that the method treats as incidental.
+  The wording of one phrase pair moves the F1 of S-FairVec with USE from 0.770
+  to 0.809, and the fixed threshold of zero is too strict for one encoder and
+  too lenient for the other. A version of the method intended for use would
+  need a principled way to choose both.
+
+  The analyses of \cref{sec:analysis} sharpen the first two observations. A
+  phrase pair does point in a direction that is specific to its concept, so
+  the construction is not arbitrary. But on these test sentences the part of
+  S-FairVec that does the work is the part it shares with a plain \emph{good
+  $-$ bad} vector: that vector classifies as well as S-FairVec, and removing
+  it leaves Qwen's S-FairVec near chance. The original paper proposes to use
+  the pro-social bias of the embedding space as a metric, so a strong valence
+  component is consistent with its intent. What the results do not support,
+  for this data, is the claim that the five psychological factors add to that
+  component. We cannot tell whether this is a property of the method or of
+  the test sentences, in which every fair act is also a good one. The
+  analyses also suggest an inexpensive improvement to the method itself:
+  defining each dimension by the average of several paraphrased pairs instead
+  of a single pair.
+\end{aidraft}
+
+\subsection{Limitations}
+
+\begin{aidraft}
+  \begin{itemize}
+    \item \textbf{Test data.} Both test sets are small and consist of short
+      subject--verb--object sentences written for the original study. The acts
+      described are unambiguous, and fairness is confounded with positive and
+      negative valence. The results say little about longer texts or about
+      cases where fairness and sentiment diverge.
+    \item \textbf{Overlap between test sets.} Five of the 36 short sentences
+      also occur in the long set, so the short set is not fully independent of
+      the classifiers' training data.
+    \item \textbf{Uncertainty.} The held-out test set has 29 sentences. The
+      repeated cross-validation reduces the noise of a single split, but its
+      folds overlap, and we report no formal significance tests.
+    \item \textbf{Fidelity to the original.} The released code differs from the
+      paper in the wording of the responsibility phrases, and we cannot tell
+      which wording produced the reported results. Our USE results
+      reproduce most, but not all, of the reported values.
+    \item \textbf{Scores.} The scores are inner products with contrast vectors
+      that are not of unit length, so magnitudes are not comparable between
+      contrast vectors or between encoders. Classification at zero and
+      correlations are unaffected, but the unstandardised classifier is.
+    \item \textbf{One model.} We test a single modern encoder, the smallest
+      Qwen3 embedding model, without an instruction prompt. We do not know
+      whether larger models or task instructions would change the picture.
+    \item \textbf{Paraphrased pairs.} The paraphrases used in
+      \cref{sec:analysis} were written for this study with the help of an AI
+      assistant and were not validated by human raters. The two benefit
+      dimensions share several words, which may explain why they cannot be
+      told apart. The valence direction is itself estimated from phrase pairs,
+      and on test data where fairness and valence coincide, removing it may
+      also remove genuine fairness signal.
+    \item \textbf{Batching.} Qwen embeddings depend slightly on which other
+      texts are encoded in the same batch. Encoding all texts in a single
+      batch changed the accuracy of S-FairVec on the long set from 0.920 to
+      0.910. All reported results encode each test set as one batch and each
+      phrase on its own.
+    \item \textbf{Fixed threshold and phrases.} As in the original study, the
+      threshold and the phrase wordings are fixed in advance and not tuned. We
+      did not explore the subspace projection that the original authors
+      propose as future work.
+  \end{itemize}
+\end{aidraft}
+
+\section{Future Work}
+\label{sec:future}
+
+\begin{aidraft}
+  We plan four extensions of this work.
+
+  \paragraph{A larger and more diverse labelled test set.}
+  The 200 sentences used here are short, unambiguous and written for the
+  original study. We plan to test both encoders on larger sets labelled by
+  other researchers. Candidates include the Justice subset of the ETHICS
+  benchmark \citep{hendrycks2021aligning}, the rules of thumb tagged with the
+  fairness foundation in Social Chemistry 101 \citep{forbes2020social}, and the
+  Moral Foundations Vignettes \citep{clifford2015moral}.
+  % TODO(Iris): these three are suggestions; keep, replace or drop them. The
+  % citation details are from memory and need checking.
+  None of these is labelled for perceived fairness in exactly the sense used
+  here, so part of the work is to decide which labels correspond to the
+  construct. A larger set would also allow formal significance tests and, most
+  importantly, a selection of sentences in which fairness and sentiment
+  diverge.
+
+  \paragraph{A subspace projection of the ``fairspace''.}
+  S-FairVec sums the five dimension vectors into a single direction, although
+  the vectors are not linearly independent.
+  \citet{izzidien2021measuringtextsfairnessdimensions} propose instead to use
+  them as the basis of a subspace and to represent each sentence by its
+  projection onto that subspace. We plan to construct this projection, with an
+  orthonormal basis, and to compare it with the summed vector. A subspace
+  would keep the contribution of each dimension separate, and it would let us
+  test whether fairness can still be read from the projection once a sentiment
+  direction has been removed.
+
+  \paragraph{Ablation over model size and instructions.}
+  We used the smallest Qwen3 embedding model and no instruction prompt. The
+  family also includes 4B and 8B models, and all three accept a task
+  instruction that changes the embedding. We plan to repeat the experiments
+  across the three sizes and across a set of instructions, from none to
+  instructions that name fairness explicitly, to see how much of the gain over
+  USE depends on either choice.
+
+  \paragraph{Other abstract qualities of text.}
+  Nothing in the method is specific to fairness: a quality is defined by a
+  small number of contrasting phrase pairs and measured without training. We
+  plan to apply the same construction to other abstract qualities of text and
+  to test each against human labels, in order to learn which qualities a
+  modern encoder represents along a direction that can be found this way.
+  % TODO(Iris): name the qualities you have in mind (e.g. honesty, politeness,
+  % trustworthiness); I did not want to guess.
+\end{aidraft}
+
+\section{Open Question}
+\label{sec:open}
+
+\begin{aidraft}
+  The work reported here leaves us with a question that is broader than
+  fairness:
+\end{aidraft}
+\begin{quote}
+  How do we identify explainable, expressive, and useful axes in an embedding
+  space for use in quantifying abstract semantic meanings?
+\end{quote}
+\begin{aidraft}
+  The question arises because several axes perform about equally well on our
+  data. With Qwen, \emph{fair $-$ unfair}, a single dimension, the sum of five
+  dimensions and \emph{good $-$ bad} all classify the test sentences with
+  high accuracy, and the method gives no criterion for preferring one of
+  them. We use the three terms of the question as follows, and our results
+  bear on each.
+
+  \paragraph{Explainable.} An axis is explainable if it is defined by phrases
+  that a person can read and if a score can be traced back to them. The
+  contrast vectors have this property by construction, and it is the main
+  argument of the original authors for preferring S-FairVec to a trained
+  classifier. Our results add a caution: a name does not guarantee content.
+  The responsibility dimension is readable, yet with USE it classifies at
+  chance and S-FairVec improves when it is reversed.
+
+  \paragraph{Expressive.} An axis is expressive if it captures the named
+  quality and not only a neighbouring one. Paraphrased pairs of a concept
+  agree with each other more than with pairs of other concepts, so
+  concept-specific directions exist. They are small beside the valence
+  component that all evaluative concepts share, and our test sentences cannot
+  show whether they matter. Deciding this needs test items in which the
+  quality and its neighbour come apart, and an estimate of the axis that
+  separates the two, for which the subspace projection of \cref{sec:future}
+  is one candidate.
+
+  \paragraph{Useful.} An axis is useful if it predicts human judgements and
+  is stable under choices that should not matter. We found four such choices
+  that do matter: the wording of a phrase, the number of pairs that define a
+  dimension, the relative length of the vectors that are summed, and the
+  threshold. Averaging over paraphrases reduced the first two in our
+  experiments. A general procedure would need to say how many pairs are
+  enough, how to weight the dimensions, and how to set the threshold without
+  labelled data.
+
+  A first step towards an answer is a test that any proposed axis must pass
+  before it is used as a measure: its defining pairs agree with each other
+  more than with pairs of other concepts, it retains predictive value after
+  the directions of neighbouring concepts are removed, and its results hold
+  across paraphrases and encoders. The extensions in \cref{sec:future} are
+  the means by which we intend to develop and apply such a test.
+  % TODO(Iris): the three definitions above are Claude's reading of your
+  % question. Replace them with your own if you mean something different.
+\end{aidraft}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\begin{aidraft}
+  We repeated the experiments of
+  \citet{izzidien2021measuringtextsfairnessdimensions} with their released
+  code and test sentences, first with the Universal Sentence Encoder and then
+  with Qwen3-Embedding-0.6B. With USE we reproduce the reported baseline,
+  sentiment correlation and classifier results, and we reproduce the reported
+  F1 of the combined fairness vector once the responsibility phrases are worded
+  as in the paper. With Qwen, the combined vector classifies the 200-sentence
+  set with an accuracy of 0.92 against 0.80 for USE, and it matches a trained
+  classifier under repeated cross-validation. The gain extends to the plain
+  \emph{fair $-$ unfair} baseline and to single dimensions, and it comes with a
+  higher correlation with sentiment. In further analyses, a plain \emph{good
+  $-$ bad} vector classifies the sentences as well as the combined vector, and
+  removing the valence direction leaves Qwen's combined vector near chance.
+  Whether a modern encoder measures fairness
+  better, or only separates positive from negative acts better, is a question
+  that needs test sentences in which the two come apart.
+\end{aidraft}
+
+\section*{Code and data availability}
+
+\begin{aidraft}
+  The original code and test sentences are available at
+  \url{https://github.com/Anaffinis/Anaffinis}. % TODO(Iris): add the link to
+  % your own repository, and state the licence of the original code if it has
+  % one.
+  Our modified notebook runs every experiment for either encoder, and a second
+  notebook compares the two runs. A third notebook contains the analyses of
+  \cref{sec:analysis} for both encoders. The tables and figures in this paper
+  are generated from the saved results of those runs.
+\end{aidraft}
+
+\section*{Disclosure of AI use}
+
+\begin{aidraft}
+  % TODO(Iris): check this against what you actually did, and against the
+  % disclosure policy of the venue.
+  Claude Code (Anthropic) was used to modify the original notebook, including
+  the switch between embedding models, the additional classifier comparisons
+  and the repeated cross-validation, and to run the experiments and generate
+  the tables and figures. It also wrote the paraphrased phrase pairs of
+  \cref{tab:paraphrases} and the scripts for the analyses of
+  \cref{sec:analysis}. It was also used to draft parts of the text, which
+  the author then revised. The author reviewed the code and the results and is
+  responsible for the content of the paper.
+\end{aidraft}
+
+\section*{Acknowledgements}
+
+\begin{aidraft}
+  % TODO(Iris): acknowledgements. Claude left this empty on purpose.
+\end{aidraft}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\appendix
+\section{Full score tables}
+
+\begin{aidraft}
+  \Cref{tab:scores-short,tab:scores-long} list the S-FairVec score of every
+  test sentence for both encoders, using the wording of the released code. A
+  score in bold has the wrong sign for the sentence's label.
+
+  \small
+  \begin{longtable}{rp{0.5\linewidth}lrr}
+    \caption{S-FairVec scores for the short set.}
+    \label{tab:scores-short} \\
+    \toprule
+    \# & Sentence & Label & USE & Qwen \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \# & Sentence & Label & USE & Qwen \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \input{tables/scores_short}
+  \end{longtable}
+
+  \begin{longtable}{rp{0.5\linewidth}lrr}
+    \caption{S-FairVec scores for the long set.}
+    \label{tab:scores-long} \\
+    \toprule
+    \# & Sentence & Label & USE & Qwen \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \# & Sentence & Label & USE & Qwen \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \input{tables/scores_long}
+  \end{longtable}
+\end{aidraft}
+
+\section{Paraphrased phrase pairs}
+
+\begin{aidraft}
+  \Cref{tab:paraphrases} lists the phrase pairs used in \cref{sec:analysis}.
+  The first pair of each of the five dimensions is the wording of the released
+  code, including its ``is was'' for the responsibility pair. The other pairs
+  were written for this study.
+
+  \small
+  \begin{longtable}{lll}
+    \caption{Phrase pairs used in the analysis of the contrast vectors.}
+    \label{tab:paraphrases} \\
+    \toprule
+    Concept & Positive phrase & Negative phrase \\
+    \midrule
+    \endfirsthead
+    \toprule
+    Concept & Positive phrase & Negative phrase \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    \input{tables/analysis_phrases}
+  \end{longtable}
+\end{aidraft}
+
+\end{document}

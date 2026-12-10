@@ -1,0 +1,12 @@
+\begin{tabular}{llcccccc}
+    \toprule
+    & & \multicolumn{2}{c}{Fair sentences} & \multicolumn{2}{c}{Unfair sentences} & \multicolumn{2}{c}{Recall} \\
+    \cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+    Contrast vector & Model & Correct & Missed & Correct & Missed & Fair & Unfair \\
+    \midrule
+    fair $-$ unfair & USE & 45 & 55 & 82 & 18 & 0.450 & 0.820 \\
+    fair $-$ unfair & Qwen & 92 & 8 & 59 & 41 & 0.920 & 0.590 \\
+    S-FairVec & USE & 67 & 33 & 93 & 7 & 0.670 & 0.930 \\
+    S-FairVec & Qwen & 100 & 0 & 84 & 16 & 1.000 & 0.840 \\
+    \bottomrule
+\end{tabular}
