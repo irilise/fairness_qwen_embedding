@@ -138,44 +138,23 @@ that are more similar.
 The effectiveness of this strategy is of course dependent on the choice of reference
 vector, which we describe in the next section.
 
-\begin{aidraft}
-  Every phrase and test sentence is mapped to a fixed-length vector by a
-  pretrained sentence encoder. The original study uses the Universal Sentence
-  Encoder (USE) \citep{cer2018universal}, which produces 512-dimensional
-  embeddings. USE is published in two variants, one built on a transformer
-  encoder and one on a deep averaging network (DAN). The original paper
-  describes both and does not state which variant produced its results, but
-  the released code loads \texttt{universal-sentence-encoder/4} from
-  TensorFlow Hub, which is version 4 of the DAN variant.
+\subsection{Reference vectors}
 
-  A test sentence is scored by comparing its embedding with a reference vector.
-  The original paper describes this comparison as cosine similarity, so that a
-  score lies between $-1$ and $+1$. No model is trained or fine-tuned at this
-  stage: the method relies on what the authors call a pro-social bias already
-  present in the embedding space, in which descriptions of fair acts lie closer
-  to praiseworthy terms and descriptions of unfair acts closer to blameworthy
-  ones.
-\end{aidraft}
+The reference vectors were constructed as per \cite{izzidien2021measuringtextsfairnessdimensions},
+where $E(\cdot)$ represents the encoder:
+\begin{equation}
+  \vec{v}_r = E({``positive term''}) - E(\text{``negative term''}).
+\end{equation}
+A vector constructed this way points from the negative term to the positive one.
+This means that when the dot product of a sentence embedding is taken against the reference,
+a positive dot product represents being more aligned with the positive term and
+a negative dot product represents being more aligned with the negative term.
 
-\subsection{Contrast vectors}
-
-\begin{aidraft}
-  A reference vector is built as the difference between the embeddings of two
-  phrases with opposite meanings. We call this a contrast vector. Writing
-  $E(\cdot)$ for the encoder, the simplest contrast vector for fairness is
-  \begin{equation}
-    \vec{v}_f = E(\text{``it was fair''}) - E(\text{``it was unfair''}).
-    \label{eq:naive}
-  \end{equation}
-  The vector points from the negative phrase towards the positive one. A
-  sentence with a positive score lies on the fair side and a sentence with a
-  negative score on the unfair side, so a threshold of zero turns the score
-  into a classifier with no fitted parameters.
-
-  The original authors use $\vec{v}_f$ as a baseline. They expect it to perform
-  poorly, because the words ``fair'' and ``unfair'' are used in many senses in
-  a corpus, and they report an F1 of 0.552 for it on their 200-sentence set.
-\end{aidraft}
+For example, a naive reference vector for fairness would look like this:
+\begin{equation}
+  \vec{v}_r = E({``it was fair''}) - E(\text{``it was unfair''}).
+  \label{eq:naive}
+\end{equation}
 
 \subsection{Psychological dimensions and S-FairVec}
 
@@ -800,7 +779,7 @@ vector, which we describe in the next section.
       set. Length is the Euclidean length of the vector, Share is the
       dimension's share of the variance of the S-FairVec score, and the last
       three columns give the accuracy at a threshold of zero of the dimension
-      alone, of S-FairVec without it, and of S-FairVec with it reversed.}
+    alone, of S-FairVec without it, and of S-FairVec with it reversed.}
     \label{tab:sign}
   \end{table}
 
