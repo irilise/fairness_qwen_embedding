@@ -57,7 +57,7 @@ for r, m in enumerate(('use', 'qwen')):
         ax.set_xticks([])
         style(ax, 'y')
         if c == 0:
-            ax.set_ylabel('Cosine similarity')
+            ax.set_ylabel('Score (inner product)')
         if r == 1:
             ax.set_xlabel('Sentences (fair, then unfair)')
 handles = [plt.Rectangle((0, 0), 1, 1, color=FAIR_COLOUR), plt.Rectangle((0, 0), 1, 1, color=UNFAIR_COLOUR)]

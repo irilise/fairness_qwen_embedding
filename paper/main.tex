@@ -62,8 +62,8 @@
   modern Qwen 3 model presented in \citet{zhang2025qwen3embeddingadvancingtext}
   and following the experimental design presented by \citet{izzidien2021measuringtextsfairnessdimensions}.
   We find that using the 0.6B parameter qwen embedding model gives a significant
-  impovement over USE, including a rise in accuracy for the combined vector on
-  the long set used by Izzidien et. al. from 0.80 to 0.92.
+  improvement over USE, including a rise in accuracy for the combined vector on
+  the long set used by Izzidien and Stillwell from 0.80 to 0.92.
 
 \end{abstract}
 
@@ -75,17 +75,17 @@ When investigating the alignment properties of a language model, it can be inter
 to understand more abstract qualities of its output, such as the communicated confidence,
 assertiveness, aggression, or emotions. \citet{izzidien2021measuringtextsfairnessdimensions}
 presented a method of scoring one such abstract quality, fairness, by calculating
-cosine distance of input text to an embedded form of the quality of fairness. Their
+cosine similarity of input text to an embedded form of the quality of fairness. Their
 method will be further discussed in the prior work section. In this reproduction
 of Izzidien's experiment, we replace the Universal Sentence Encoder \citep{cer2018universal}
 with the Qwen 3 Embedding 0.6B parameter model \citep{zhang2025qwen3embeddingadvancingtext}.
 We then document the changes in results across multiple facets of Izzidien's experimental
 design, namely:
 \begin{itemize}
-  \item F1 performance on the 200 word test set provided in Izzidien's repository.
-  \item The F1 performance of the logistic classifier on the 200 word test set.
-  \item Changes in corellation to sentiment analysis.
-  \item Changes in the the performance of the simplified "fair-unfair" vector described
+  \item F1 performance on the 200 sentence test set provided in Izzidien's repository.
+  \item The F1 performance of the logistic classifier on the 200 sentence test set.
+  \item Changes in correlation to sentiment analysis.
+  \item Changes in the performance of the simplified "fair-unfair" vector described
     by Izzidien.
 \end{itemize}
 
@@ -108,8 +108,8 @@ literature, the following first principles to the concept of "fairness":
 \end{itemize}
 
 Their experimental method for trying to measure fairness in text is what we replicate
-in this paper. Our experiment used code from their posted to their GitHub repository-
-modified both manually and with the assitance of Claude Code (see the disclosure
+in this paper. Our experiment used the code posted to their GitHub repository,
+modified both manually and with the assistance of Claude Code (see the disclosure
 of AI use at the end of the paper). In the section to follow, we will detail the
 method as described by Izzidien and note any changes to the experiment made in our rerun.
 \section{Method}
@@ -126,13 +126,13 @@ Encoder (USE) \citep{cer2018universal}. This embedding model produces 512 dimens
 embeddings. USE has two variants, one built on transformers and another built
 with a deep averaging network (DAN). The original paper mentions and describes
 both variants, but does not specify which variant was used to produce their results.
-From looking at the publish code, it appears that they used the DAN-based version,
+From looking at the published code, it appears that they used the DAN-based version,
 specifically version 4.
 
 A sentence to be tested is embedded, and this embedding is compared with a reference
 vector using cosine similarity of the derived embeddings. This gives us a score between
 -1 and +1. The original study is relying on the idea that the embedding space will
-correlate different qualities by giving setences with those qualities embeddings
+correlate different qualities by giving sentences with those qualities embeddings
 that are more similar.
 
 The effectiveness of this strategy is of course dependent on the choice of reference
