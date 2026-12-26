@@ -136,7 +136,7 @@ write('wording.tex', r"""\begin{tabular}{llcccccc}
     \toprule
     Model & Responsibility wording & TP & FP & FN & TN & Acc. & F1 \\
     \midrule
-    Original (USE) & as reported in \citet{izzidien2021measuringtextsfairnessdimensions} & 74 & 9 & 26 & 81 & 0.775 & 0.809 \\
+    Original (USE) & as reported in \citet{izzidien2021measuringtextsfairnessdimensions} & 74 & 9 & 26 & 81 & -- & 0.809 \\
 """ + '\n'.join(lines) + r"""
     \bottomrule
 \end{tabular}
